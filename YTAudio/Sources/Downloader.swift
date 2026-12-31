@@ -45,7 +45,7 @@ enum Downloader {
     static func savedFiles() -> [URL] {
         let urls = (try? FileManager.default.contentsOfDirectory(
             at: documents, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        return urls.filter { $0.pathExtension == "m4a" }.sorted {
+        return urls.filter { ["m4a","webm","mp4","opus","mp3"].contains($0.pathExtension) }.sorted {
             let a = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
             let b = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
             return a > b

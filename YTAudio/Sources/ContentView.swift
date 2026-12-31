@@ -42,34 +42,24 @@ struct ContentView: View {
     }
 
     private func start() {
-        busy = true; progress = 0; status = "Looking up video…"
-        let input = link
-        Task {
-            do {
-                let (streams, lookupErrors) = try await YouTubeExtractor.resolveAll(link: input)
-                var failures: [String] = lookupErrors
-                var saved: AudioStream?
-                for stream in streams {
-                    status = "Downloading via \(stream.client): \(stream.title)"
-                    do {
-                        _ = try await Downloader.download(stream) { p in
-                            Task { @MainActor in progress = p }
-                        }
-                        saved = stream
-                        break
-                    } catch {
-                        failures.append("\(stream.client): \(error.localizedDescription)")
-                        progress = 0
-                    }
+        busy = true; progress = 0; status = "Starting yt-dlp…"
+        let input = link.trimmingCharacters(in: .whitespacesAndNewlines)
+        let dir = Downloader.documents.path
+        DispatchQueue.global(qos: .userInitiated).async {
+            var err: NSString?
+            let path = PythonBridge.downloadURL(input, outputDir: dir, progress: { f, msg in
+                DispatchQueue.main.async { progress = f; status = msg }
+            }, error: &err)
+            DispatchQueue.main.async {
+                if let path = path {
+                    status = "Saved: " + URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+                    link = ""
+                } else {
+                    status = (err as String?) ?? "Download failed"
                 }
-                guard let ok = saved else { throw YTError.unavailable(failures.joined(separator: " | ")) }
-                status = "Saved: \(ok.title)"
-                link = ""
-            } catch {
-                status = error.localizedDescription
+                files = Downloader.savedFiles()
+                busy = false
             }
-            files = Downloader.savedFiles()
-            busy = false
         }
     }
 }
