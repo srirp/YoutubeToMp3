@@ -61,6 +61,16 @@ static NSString *startPython(void) {
     PyConfig_Clear(&config);
     if (PyStatus_Exception(status)) return [NSString stringWithFormat:@"Python init failed: %s", status.err_msg];
 
+    // Belt and braces: make sure the app dir is importable.
+    {
+        PyObject *sys = PyImport_ImportModule("sys");
+        PyObject *path = sys ? PyObject_GetAttrString(sys, "path") : NULL;
+        PyObject *d = PyUnicode_FromString(appDir.UTF8String);
+        if (path && d && PySequence_Contains(path, d) != 1) PyList_Insert(path, 0, d);
+        Py_XDECREF(d); Py_XDECREF(path); Py_XDECREF(sys);
+        PyErr_Clear();
+    }
+
     // Release the GIL so any thread may take it with PyGILState_Ensure.
     PyEval_SaveThread();
     gStarted = YES;
@@ -82,7 +92,9 @@ static NSString *startPython(void) {
 
     PyObject *mod = PyImport_ImportModule("ytbridge");
     if (!mod) {
-        err = [@"Import failed: " stringByAppendingString:lastPythonError()];
+        NSString *appDir = [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:@"app"];
+        NSArray *listing = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:appDir error:nil];
+        err = [NSString stringWithFormat:@"Import failed: %@ (app dir contents: %@)", lastPythonError(), listing ?: @"missing"];
     } else {
         PyObject *fn = PyObject_GetAttrString(mod, "download");
         PyObject *cb = PyCFunction_New(&progress_def, NULL);
@@ -97,6 +109,28 @@ static NSString *startPython(void) {
     PyGILState_Release(gil);
     gProgress = nil;
     if (!result && error) *error = err ?: @"Download failed";
+    return result;
+}
+
++ (NSString *)searchQuery:(NSString *)query error:(NSString **)error {
+    static dispatch_once_t once; static NSString *startErr;
+    dispatch_once(&once, ^{ startErr = startPython(); });
+    if (startErr) { if (error) *error = startErr; return nil; }
+
+    NSString *result = nil, *err = nil;
+    PyGILState_STATE gil = PyGILState_Ensure();
+    PyObject *mod = PyImport_ImportModule("ytbridge");
+    if (!mod) {
+        err = [NSString stringWithFormat:@"Import failed: %@", lastPythonError()];
+    } else {
+        PyObject *fn = PyObject_GetAttrString(mod, "search");
+        PyObject *ret = fn ? PyObject_CallFunction(fn, "s", query.UTF8String) : NULL;
+        if (ret && PyUnicode_Check(ret)) result = [NSString stringWithUTF8String:PyUnicode_AsUTF8(ret)];
+        else err = lastPythonError();
+        Py_XDECREF(ret); Py_XDECREF(fn); Py_DECREF(mod);
+    }
+    PyGILState_Release(gil);
+    if (!result && error) *error = err ?: @"Search failed";
     return result;
 }
 

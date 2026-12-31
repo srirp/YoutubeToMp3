@@ -9,6 +9,9 @@ NS_ASSUME_NONNULL_BEGIN
                          outputDir:(NSString *)dir
                           progress:(void (^)(double fraction, NSString *message))progress
                              error:(NSString * _Nullable * _Nullable)error;
+/// Searches YouTube. Returns a JSON array string. Blocks: call from a background queue.
++ (nullable NSString *)searchQuery:(NSString *)query
+                             error:(NSString * _Nullable * _Nullable)error;
 @end
 
 NS_ASSUME_NONNULL_END

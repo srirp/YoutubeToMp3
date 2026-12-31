@@ -1,4 +1,5 @@
 """Bridge between the Swift UI and yt-dlp. Runs inside the embedded interpreter."""
+import json
 import os
 import certifi
 
@@ -34,3 +35,30 @@ def download(url, out_dir, progress_cb):
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=True)
         return ydl.prepare_filename(info)
+
+
+def search(query, count=15):
+    """Search YouTube and return a JSON string: [{id, title, channel, duration, url, thumb}]."""
+    opts = {
+        "quiet": True,
+        "no_warnings": True,
+        "extract_flat": True,
+        "skip_download": True,
+        "cachedir": False,
+    }
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info("ytsearch%d:%s" % (count, query), download=False)
+    out = []
+    for e in (info or {}).get("entries") or []:
+        if not e or not e.get("id"):
+            continue
+        thumbs = e.get("thumbnails") or []
+        out.append({
+            "id": e["id"],
+            "title": e.get("title") or "Untitled",
+            "channel": e.get("channel") or e.get("uploader") or "",
+            "duration": e.get("duration") or 0,
+            "url": e.get("url") or "https://www.youtube.com/watch?v=" + e["id"],
+            "thumb": (thumbs[0].get("url") if thumbs else "https://i.ytimg.com/vi/%s/mqdefault.jpg" % e["id"]),
+        })
+    return json.dumps(out)

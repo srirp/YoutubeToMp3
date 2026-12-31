@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		040BF553F5C4B9B34C3C333C /* YTAudioApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A7BC05363DB0119D1120336 /* YTAudioApp.swift */; };
+		3096F200599D8088068596F5 /* GoogleDrive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0444260C9D044ED439965A4B /* GoogleDrive.swift */; };
 		31794C47BFB2AB86D3FA1E60 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23DDA77FBC7A03C1A5A6C764 /* ContentView.swift */; };
 		3F3F9CDAE5B6CC02706B647F /* Downloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE933E6830CFFC7E0C0E6076 /* Downloader.swift */; };
 		6B52D991A73748B247B58A12 /* app in Resources */ = {isa = PBXBuildFile; fileRef = BED517A95AF12951659AE89E /* app */; };
@@ -33,6 +34,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0444260C9D044ED439965A4B /* GoogleDrive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleDrive.swift; sourceTree = "<group>"; };
 		23DDA77FBC7A03C1A5A6C764 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		3111E24916532A2CE450CE7F /* YTAudio-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "YTAudio-Bridging-Header.h"; sourceTree = "<group>"; };
 		32FC4F46F083AE0CE4DEA023 /* PythonBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PythonBridge.m; sourceTree = "<group>"; };
@@ -40,7 +42,7 @@
 		6A7BC05363DB0119D1120336 /* YTAudioApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YTAudioApp.swift; sourceTree = "<group>"; };
 		706EA11B0D19F045641988FF /* YouTubeExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeExtractor.swift; sourceTree = "<group>"; };
 		71F9069ECF8E30B05FE4FC8D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		9A4298C56F74018AD07CE2EB /* YTAudio.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = YTAudio.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9A4298C56F74018AD07CE2EB /* YTAudio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YTAudio.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BED517A95AF12951659AE89E /* app */ = {isa = PBXFileReference; lastKnownFileType = folder; path = app; sourceTree = SOURCE_ROOT; };
 		CE933E6830CFFC7E0C0E6076 /* Downloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Downloader.swift; sourceTree = "<group>"; };
 		ED9DE981C0E18D525F8C761E /* PythonBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PythonBridge.h; sourceTree = "<group>"; };
@@ -91,6 +93,7 @@
 			children = (
 				23DDA77FBC7A03C1A5A6C764 /* ContentView.swift */,
 				CE933E6830CFFC7E0C0E6076 /* Downloader.swift */,
+				0444260C9D044ED439965A4B /* GoogleDrive.swift */,
 				71F9069ECF8E30B05FE4FC8D /* Info.plist */,
 				ED9DE981C0E18D525F8C761E /* PythonBridge.h */,
 				32FC4F46F083AE0CE4DEA023 /* PythonBridge.m */,
@@ -199,6 +202,7 @@
 			files = (
 				31794C47BFB2AB86D3FA1E60 /* ContentView.swift in Sources */,
 				3F3F9CDAE5B6CC02706B647F /* Downloader.swift in Sources */,
+				3096F200599D8088068596F5 /* GoogleDrive.swift in Sources */,
 				D359E41DFC0E47CF7DE95ADD /* PythonBridge.m in Sources */,
 				040BF553F5C4B9B34C3C333C /* YTAudioApp.swift in Sources */,
 				8D634214D7310E2E1B31B37A /* YouTubeExtractor.swift in Sources */,
@@ -214,6 +218,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = T2Q6KKH4T4;
 				ENABLE_BITCODE = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -360,6 +365,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = T2Q6KKH4T4;
 				ENABLE_BITCODE = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
