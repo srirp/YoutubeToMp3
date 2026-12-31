@@ -112,6 +112,33 @@ static NSString *startPython(void) {
     return result;
 }
 
++ (NSString *)downloadPlaylistURL:(NSString *)url outputDir:(NSString *)dir
+                         progress:(void (^)(double, NSString *))progress
+                            error:(NSString **)error {
+    static dispatch_once_t once; static NSString *startErr;
+    dispatch_once(&once, ^{ startErr = startPython(); });
+    if (startErr) { if (error) *error = startErr; return nil; }
+
+    gProgress = progress;
+    NSString *result = nil, *err = nil;
+    PyGILState_STATE gil = PyGILState_Ensure();
+    PyObject *mod = PyImport_ImportModule("ytbridge");
+    if (!mod) {
+        err = [NSString stringWithFormat:@"Import failed: %@", lastPythonError()];
+    } else {
+        PyObject *fn = PyObject_GetAttrString(mod, "download_playlist");
+        PyObject *cb = PyCFunction_New(&progress_def, NULL);
+        PyObject *ret = fn ? PyObject_CallFunction(fn, "ssO", url.UTF8String, dir.UTF8String, cb) : NULL;
+        if (ret && PyUnicode_Check(ret)) result = [NSString stringWithUTF8String:PyUnicode_AsUTF8(ret)];
+        else err = lastPythonError();
+        Py_XDECREF(ret); Py_XDECREF(cb); Py_XDECREF(fn); Py_DECREF(mod);
+    }
+    PyGILState_Release(gil);
+    gProgress = nil;
+    if (!result && error) *error = err ?: @"Playlist download failed";
+    return result;
+}
+
 + (NSString *)searchQuery:(NSString *)query error:(NSString **)error {
     static dispatch_once_t once; static NSString *startErr;
     dispatch_once(&once, ^{ startErr = startPython(); });

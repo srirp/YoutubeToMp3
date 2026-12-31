@@ -26,6 +26,7 @@ struct ContentView: View {
     @State private var searchError = ""
     @State private var progress = 0.0
     @State private var busy = false
+    @State private var wholePlaylist = false
     @State private var files = Downloader.savedFiles()
     @StateObject private var drive = GoogleDrive.shared
     @AppStorage("uploadToDrive") private var uploadToDrive = false
@@ -42,7 +43,10 @@ struct ContentView: View {
                     Button("Paste from clipboard") {
                         if let s = UIPasteboard.general.string { link = s }
                     }
-                    Button(busy ? "Downloading…" : "Download audio") { start() }
+                    Toggle("Whole playlist (max 50 tracks)", isOn: $wholePlaylist)
+                    Button(busy ? "Downloading…" : (wholePlaylist ? "Download playlist" : "Download audio")) {
+                        wholePlaylist ? startPlaylist() : start()
+                    }
                         .disabled(busy || link.isEmpty)
                     if busy { ProgressView(value: progress) }
                     if !status.isEmpty { Text(status).font(.footnote).foregroundColor(.secondary) }
@@ -167,6 +171,55 @@ struct ContentView: View {
                 }
                 files = Downloader.savedFiles()
                 busy = false
+            }
+        }
+    }
+
+    private func startPlaylist() {
+        busy = true; progress = 0; status = "Reading playlist…"
+        let input = link.trimmingCharacters(in: .whitespacesAndNewlines)
+        let dir = Downloader.documents.path
+        DispatchQueue.global(qos: .userInitiated).async {
+            var err: NSString?
+            let json = PythonBridge.downloadPlaylistURL(input, outputDir: dir, progress: { f, msg in
+                DispatchQueue.main.async { progress = f; status = msg }
+            }, error: &err)
+            DispatchQueue.main.async {
+                guard let json = json, let data = json.data(using: .utf8),
+                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    status = (err as String?) ?? "Playlist download failed"
+                    files = Downloader.savedFiles(); busy = false
+                    return
+                }
+                let title = obj["title"] as? String ?? "playlist"
+                let paths = (obj["files"] as? [String]) ?? []
+                let failed = (obj["failed"] as? [String]) ?? []
+                link = ""
+                var msg = "Saved \(paths.count) track(s) from \(title)"
+                if !failed.isEmpty { msg += "; \(failed.count) failed" }
+                status = msg
+                files = Downloader.savedFiles()
+                guard uploadToDrive && drive.signedIn && !paths.isEmpty else { busy = false; return }
+                let deleteAfter = !keepLocal
+                Task {
+                    var ok = 0
+                    for (i, p) in paths.enumerated() {
+                        let u = URL(fileURLWithPath: p)
+                        progress = Double(i) / Double(paths.count)
+                        status = "Uploading \(i + 1)/\(paths.count) to Google Drive…"
+                        do {
+                            try await drive.upload(u)
+                            ok += 1
+                            if deleteAfter { try? FileManager.default.removeItem(at: u) }
+                        } catch {
+                            status = "Drive upload failed: " + error.localizedDescription
+                            break
+                        }
+                    }
+                    if ok == paths.count { status = msg + "; uploaded \(ok) to Drive" }
+                    files = Downloader.savedFiles()
+                    busy = false
+                }
             }
         }
     }

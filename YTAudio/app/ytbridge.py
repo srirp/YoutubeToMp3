@@ -62,3 +62,48 @@ def search(query, count=15):
             "thumb": (thumbs[0].get("url") if thumbs else "https://i.ytimg.com/vi/%s/mqdefault.jpg" % e["id"]),
         })
     return json.dumps(out)
+
+
+MAX_PLAYLIST = 50
+
+
+def download_playlist(url, out_dir, progress_cb):
+    """Download every track of a playlist (up to MAX_PLAYLIST), one after another.
+
+    Returns JSON: {"title": str, "files": [paths], "failed": [titles]}.
+    A track that fails is skipped so the rest still download.
+    """
+    flat = {
+        "quiet": True,
+        "no_warnings": True,
+        "extract_flat": "in_playlist",
+        "skip_download": True,
+        "cachedir": False,
+        "playlistend": MAX_PLAYLIST,
+    }
+    with yt_dlp.YoutubeDL(flat) as ydl:
+        info = ydl.extract_info(url, download=False)
+    entries = [e for e in (info or {}).get("entries") or [] if e and e.get("id")][:MAX_PLAYLIST]
+    if not entries:
+        raise RuntimeError("No videos found in that playlist")
+
+    # Keep each playlist's tracks together in their own folder.
+    title = (info.get("title") or "Playlist").replace("/", "-").strip()[:80] or "Playlist"
+    folder = os.path.join(out_dir, title)
+    os.makedirs(folder, exist_ok=True)
+
+    files, failed = [], []
+    n = len(entries)
+    for i, e in enumerate(entries):
+        name = e.get("title") or e["id"]
+        link = e.get("url") or "https://www.youtube.com/watch?v=" + e["id"]
+
+        def cb(frac, msg, i=i, name=name):
+            progress_cb((i + frac) / n, "Track %d/%d: %s" % (i + 1, n, name))
+
+        progress_cb(i / n, "Track %d/%d: %s" % (i + 1, n, name))
+        try:
+            files.append(download(link, folder, cb))
+        except Exception:
+            failed.append(name)
+    return json.dumps({"title": title, "files": files, "failed": failed})
