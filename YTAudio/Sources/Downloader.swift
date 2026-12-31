@@ -23,8 +23,12 @@ enum Downloader {
         while offset < stream.size {
             try Task.checkCancellation()
             let end = min(offset + chunk, stream.size) - 1
-            var req = URLRequest(url: stream.url)
-            req.setValue("bytes=\(offset)-\(end)", forHTTPHeaderField: "Range")
+            // Mobile clients request ranges via the `range` query parameter.
+            var comps = URLComponents(url: stream.url, resolvingAgainstBaseURL: false)!
+            var items = (comps.queryItems ?? []).filter { $0.name != "range" }
+            items.append(URLQueryItem(name: "range", value: "\(offset)-\(end)"))
+            comps.queryItems = items
+            var req = URLRequest(url: comps.url!)
             req.setValue(stream.userAgent, forHTTPHeaderField: "User-Agent")
             let (data, resp) = try await URLSession.shared.data(for: req)
             if let code = (resp as? HTTPURLResponse)?.statusCode, !(200...299).contains(code) {

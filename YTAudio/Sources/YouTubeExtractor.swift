@@ -6,6 +6,7 @@ struct AudioStream {
     let size: Int64
     let fileExtension: String
     let userAgent: String
+    let client: String
 }
 
 enum YTError: LocalizedError {
@@ -52,14 +53,18 @@ enum YouTubeExtractor {
         return nil
     }
 
-    static func resolve(link: String) async throws -> AudioStream {
+    /// Returns one candidate stream per client that answered; the downloader
+    /// tries them in order because some clients' URLs get 403 without a PO token.
+    static func resolveAll(link: String) async throws -> [AudioStream] {
         guard let id = videoID(from: link) else { throw YTError.badLink }
+        var streams: [AudioStream] = []
         var lastError: Error = YTError.noAudio
         for client in clients {
-            do { return try await fetch(id: id, client: client) }
+            do { streams.append(try await fetch(id: id, client: client)) }
             catch { lastError = error }
         }
-        throw lastError
+        if streams.isEmpty { throw lastError }
+        return streams
     }
 
     private static func fetch(id: String, client: Client) async throws -> AudioStream {
@@ -94,6 +99,6 @@ enum YouTubeExtractor {
               let sizeStr = f["contentLength"] as? String, let size = Int64(sizeStr)
         else { throw YTError.noAudio }
 
-        return AudioStream(title: title, url: url, size: size, fileExtension: "m4a", userAgent: client.userAgent)
+        return AudioStream(title: title, url: url, size: size, fileExtension: "m4a", userAgent: client.userAgent, client: client.name)
     }
 }

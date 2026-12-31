@@ -46,12 +46,24 @@ struct ContentView: View {
         let input = link
         Task {
             do {
-                let stream = try await YouTubeExtractor.resolve(link: input)
-                status = "Downloading: \(stream.title)"
-                _ = try await Downloader.download(stream) { p in
-                    Task { @MainActor in progress = p }
+                let streams = try await YouTubeExtractor.resolveAll(link: input)
+                var failures: [String] = []
+                var saved: AudioStream?
+                for stream in streams {
+                    status = "Downloading via \(stream.client): \(stream.title)"
+                    do {
+                        _ = try await Downloader.download(stream) { p in
+                            Task { @MainActor in progress = p }
+                        }
+                        saved = stream
+                        break
+                    } catch {
+                        failures.append("\(stream.client): \(error.localizedDescription)")
+                        progress = 0
+                    }
                 }
-                status = "Saved: \(stream.title)"
+                guard let ok = saved else { throw YTError.unavailable(failures.joined(separator: " | ")) }
+                status = "Saved: \(ok.title)"
                 link = ""
             } catch {
                 status = error.localizedDescription
