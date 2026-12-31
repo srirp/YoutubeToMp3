@@ -46,8 +46,8 @@ struct ContentView: View {
         let input = link
         Task {
             do {
-                let streams = try await YouTubeExtractor.resolveAll(link: input)
-                var failures: [String] = []
+                let (streams, lookupErrors) = try await YouTubeExtractor.resolveAll(link: input)
+                var failures: [String] = lookupErrors
                 var saved: AudioStream?
                 for stream in streams {
                     status = "Downloading via \(stream.client): \(stream.title)"

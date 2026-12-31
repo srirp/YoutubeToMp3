@@ -55,16 +55,16 @@ enum YouTubeExtractor {
 
     /// Returns one candidate stream per client that answered; the downloader
     /// tries them in order because some clients' URLs get 403 without a PO token.
-    static func resolveAll(link: String) async throws -> [AudioStream] {
+    static func resolveAll(link: String) async throws -> (streams: [AudioStream], errors: [String]) {
         guard let id = videoID(from: link) else { throw YTError.badLink }
         var streams: [AudioStream] = []
-        var lastError: Error = YTError.noAudio
+        var errors: [String] = []
         for client in clients {
             do { streams.append(try await fetch(id: id, client: client)) }
-            catch { lastError = error }
+            catch { errors.append("\(client.name) lookup: \(error.localizedDescription)") }
         }
-        if streams.isEmpty { throw lastError }
-        return streams
+        if streams.isEmpty { throw YTError.unavailable(errors.joined(separator: " | ")) }
+        return (streams, errors)
     }
 
     private static func fetch(id: String, client: Client) async throws -> AudioStream {
