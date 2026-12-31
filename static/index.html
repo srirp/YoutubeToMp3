@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="YT→MP3">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<title>YouTube → MP3</title>
+<style>
+  body{margin:0;padding:env(safe-area-inset-top) 16px 24px;font:17px -apple-system,system-ui,sans-serif;background:#111;color:#f2f2f2}
+  h1{font-size:24px;margin:24px 0 16px}
+  input,select,button{width:100%;box-sizing:border-box;font-size:17px;padding:14px;border-radius:12px;border:0;margin-bottom:12px}
+  input,select{background:#222;color:#fff}
+  button{background:#0a84ff;color:#fff;font-weight:600}
+  button:disabled{opacity:.5}
+  progress{width:100%;height:10px}
+  #msg{margin:8px 0;color:#aaa}
+  a.f{display:block;background:#222;color:#0a84ff;padding:14px;border-radius:12px;margin-bottom:8px;text-decoration:none;word-break:break-word}
+</style>
+</head>
+<body>
+<h1>YouTube → MP3</h1>
+<input id="url" type="url" placeholder="Paste YouTube link" autocapitalize="off" autocorrect="off">
+<select id="q"><option>128</option><option selected>192</option><option>256</option><option>320</option></select>
+<button id="go">Download MP3</button>
+<progress id="bar" value="0" max="100"></progress>
+<div id="msg"></div>
+<div id="files"></div>
+<script>
+const $ = id => document.getElementById(id);
+$("go").onclick = async () => {
+  $("go").disabled = true; $("files").innerHTML = ""; $("bar").value = 0; $("msg").textContent = "Starting…";
+  try {
+    const r = await fetch("/api/download", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({url:$("url").value, quality:$("q").value})});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    poll(j.id);
+  } catch (e) { $("msg").textContent = "Error: " + e.message; $("go").disabled = false; }
+};
+async function poll(id) {
+  const j = await (await fetch("/api/status/" + id)).json();
+  $("bar").value = j.progress; $("msg").textContent = j.message;
+  if (j.state === "running") return setTimeout(() => poll(id), 1000);
+  $("go").disabled = false;
+  for (const f of j.files) {
+    const a = document.createElement("a");
+    a.className = "f"; a.textContent = "⬇ " + f;
+    a.href = `/files/${id}/${encodeURIComponent(f)}`;
+    $("files").appendChild(a);
+  }
+}
+</script>
+</body>
+</html>
